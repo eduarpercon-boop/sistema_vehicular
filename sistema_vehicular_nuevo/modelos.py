@@ -1,9 +1,13 @@
+
+from datetime import date
+
+
 class Propietario:
     def __init__(self, dni, nombres, apellidos, telefono):
-        self.dni = dni
-        self.nombres = nombres
-        self.apellidos = apellidos
-        self.telefono = telefono
+        self.dni = str(dni).strip()
+        self.nombres = str(nombres).strip()
+        self.apellidos = str(apellidos).strip()
+        self.telefono = str(telefono).strip()
 
     def to_dict(self):
         return {
@@ -16,12 +20,12 @@ class Propietario:
 
 class Vehiculo:
     def __init__(self, placa, marca, modelo, tipo, anio, dni_propietario):
-        self.placa = placa
-        self.marca = marca
-        self.modelo = modelo
-        self.tipo = tipo
-        self.anio = anio
-        self.dni_propietario = dni_propietario
+        self.placa = str(placa).strip().upper()
+        self.marca = str(marca).strip()
+        self.modelo = str(modelo).strip()
+        self.tipo = str(tipo).strip()
+        self.anio = int(anio)
+        self.dni_propietario = str(dni_propietario).strip()
 
     def to_dict(self):
         return {
@@ -36,11 +40,11 @@ class Vehiculo:
 
 class Chofer:
     def __init__(self, dni, nombres, apellidos, telefono, licencia):
-        self.dni = dni
-        self.nombres = nombres
-        self.apellidos = apellidos
-        self.telefono = telefono
-        self.licencia = licencia
+        self.dni = str(dni).strip()
+        self.nombres = str(nombres).strip()
+        self.apellidos = str(apellidos).strip()
+        self.telefono = str(telefono).strip()
+        self.licencia = str(licencia).strip()
 
     def to_dict(self):
         return {
@@ -55,10 +59,10 @@ class Chofer:
 class Ruta:
     def __init__(self, nombre, punto_partida, destino, tarifa, id_ruta=None):
         self.id_ruta = id_ruta
-        self.nombre = nombre
-        self.punto_partida = punto_partida
-        self.destino = destino
-        self.tarifa = tarifa
+        self.nombre = str(nombre).strip()
+        self.punto_partida = str(punto_partida).strip()
+        self.destino = str(destino).strip()
+        self.tarifa = float(tarifa)
 
     def to_dict(self):
         return {
@@ -83,14 +87,14 @@ class OperacionDiaria:
         registrado_por=""
     ):
         self.id_operacion = id_operacion
-        self.placa = placa
-        self.dni_chofer = dni_chofer
-        self.id_ruta = id_ruta
-        self.fecha = fecha
-        self.vueltas = vueltas
-        self.tarifa = tarifa
-        self.total_recaudado = total_recaudado
-        self.registrado_por = registrado_por
+        self.placa = str(placa).strip().upper()
+        self.dni_chofer = str(dni_chofer).strip()
+        self.id_ruta = int(id_ruta)
+        self.fecha = fecha if isinstance(fecha, date) else str(fecha)
+        self.vueltas = int(vueltas)
+        self.tarifa = float(tarifa)
+        self.total_recaudado = float(total_recaudado)
+        self.registrado_por = str(registrado_por).strip()
 
     def to_dict(self):
         return {
