@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 from datetime import date
@@ -51,19 +50,59 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+    .stApp {
+        background: #f5f7fb;
+    }
+    .main .block-container {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        max-width: 1450px;
+    }
     .main-title {
-        font-size: 30px;
-        font-weight: bold;
-        color: #2563EB;
+        font-size: 32px;
+        font-weight: 800;
+        color: #12304a;
+        letter-spacing: -0.5px;
+        margin-bottom: 0.2rem;
     }
     .subtitle {
         color: #64748b;
         font-size: 15px;
     }
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #102b46 0%, #174b62 100%);
+    }
+    [data-testid="stSidebar"] * {
+        color: #f8fafc;
+    }
+    [data-testid="stSidebar"] hr {
+        border-color: rgba(255,255,255,0.2);
+    }
     div[data-testid="stMetric"] {
-        background-color: rgba(128,128,128,0.08);
-        padding: 15px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 16px;
+        border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    div.stButton > button[kind="primary"] {
+        background: #087e8b;
+        border: 0;
         border-radius: 10px;
+        font-weight: 700;
+        min-height: 44px;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        background: #066873;
+        border: 0;
+    }
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    h1, h2, h3 {
+        color: #17324d;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -290,7 +329,7 @@ elif opcion == "Registrar vehículo":
 
 elif opcion == "Registrar chofer":
 
-    st.title("🧑‍✈️ Registrar chofer")
+    st.title("👤 Registrar chofer")
     st.write("Ingrese los datos del conductor.")
 
     with st.form("form_chofer"):
@@ -377,7 +416,7 @@ elif opcion == "Registrar ruta":
 elif opcion == "Registrar operación diaria":
 
     st.title("📋 Registrar operación diaria")
-    st.write("Registre el trabajo realizado por el vehículo.")
+    st.caption("Registre las vueltas realizadas y el dinero realmente recaudado.")
 
     try:
         vehiculos = listar_vehiculos()
@@ -386,89 +425,147 @@ elif opcion == "Registrar operación diaria":
 
         if not vehiculos or not choferes or not rutas:
             st.warning(
-                "Debe registrar al menos un vehículo, un chofer "
-                "y una ruta antes de registrar una operación."
+                "Antes de registrar una operación, debe tener al menos "
+                "un vehículo, un chofer y una ruta registrados."
             )
-
         else:
-            with st.form("form_operacion"):
+            vehiculos_dict = {
+                f'{v["placa"]}': v["placa"] for v in vehiculos
+            }
+            choferes_dict = {
+                f'{c["dni"]} - {c["nombres"]} {c["apellidos"]}': c["dni"]
+                for c in choferes
+            }
+            rutas_dict = {
+                f'{r["id_ruta"]} - {r["nombre"]} '
+                f'({r["punto_partida"]} → {r["destino"]})': r["id_ruta"]
+                for r in rutas
+            }
 
-                vehiculos_dict = {
-                    v["placa"]: v["placa"] for v in vehiculos
-                }
+            st.subheader("1. Datos de la operación")
+            col1, col2 = st.columns(2)
 
-                choferes_dict = {
-                    f'{c["dni"]} - {c["nombres"]} {c["apellidos"]}': c["dni"]
-                    for c in choferes
-                }
-
-                rutas_dict = {
-                    f'{r["id_ruta"]} - {r["nombre"]}': r["id_ruta"]
-                    for r in rutas
-                }
-
-                placa = st.selectbox(
-                    "Vehículo",
-                    list(vehiculos_dict.keys())
+            with col1:
+                placa_label = st.selectbox(
+                    "Vehículo / placa",
+                    list(vehiculos_dict.keys()),
+                    key="operacion_placa"
+                )
+                chofer_label = st.selectbox(
+                    "Chofer responsable",
+                    list(choferes_dict.keys()),
+                    key="operacion_chofer"
                 )
 
-                chofer = st.selectbox(
-                    "Chofer",
-                    list(choferes_dict.keys())
+            with col2:
+                ruta_label = st.selectbox(
+                    "Ruta realizada",
+                    list(rutas_dict.keys()),
+                    key="operacion_ruta"
                 )
-
-                ruta = st.selectbox(
-                    "Ruta",
-                    list(rutas_dict.keys())
-                )
-
                 fecha_operacion = st.date_input(
                     "Fecha de operación",
-                    value=date.today()
+                    value=date.today(),
+                    key="operacion_fecha"
                 )
 
+            ruta_id = rutas_dict[ruta_label]
+            ruta_seleccionada = next(
+                r for r in rutas if r["id_ruta"] == ruta_id
+            )
+            tarifa_por_vuelta = float(ruta_seleccionada["tarifa"])
+
+            st.subheader("2. Vueltas y recaudación")
+            col3, col4 = st.columns(2)
+
+            with col3:
                 vueltas = st.number_input(
-                    "Cantidad de vueltas",
+                    "Cantidad de vueltas realizadas",
                     min_value=1,
                     value=1,
-                    step=1
+                    step=1,
+                    key="operacion_vueltas"
                 )
 
-                tarifas = {
-                    r["id_ruta"]: float(r["tarifa"])
-                    for r in rutas
-                }
+            total_esperado = float(vueltas) * tarifa_por_vuelta
 
-                tarifa_actual = tarifas[rutas_dict[ruta]]
-                total = vueltas * tarifa_actual
-
-                st.info(f"Tarifa por vuelta: S/ {tarifa_actual:.2f}")
-                st.success(f"Recaudación calculada: S/ {total:.2f}")
-
-                guardar = st.form_submit_button(
-                    "Registrar operación",
-                    use_container_width=True
+            with col4:
+                st.metric(
+                    "Tarifa registrada por vuelta",
+                    f"S/ {tarifa_por_vuelta:,.2f}"
                 )
 
-                if guardar:
+            st.info(
+                f"**Cálculo automático:** {int(vueltas)} vuelta(s) × "
+                f"S/ {tarifa_por_vuelta:,.2f} = **S/ {total_esperado:,.2f}**. "
+                "El cálculo se actualiza al cambiar las vueltas."
+            )
+
+            usar_tarifa_calculada = st.checkbox(
+                "Confirmo que se recaudó el monto calculado",
+                value=True,
+                key="operacion_confirmar_tarifa"
+            )
+
+            if usar_tarifa_calculada:
+                total_recaudado = total_esperado
+                st.success(
+                    f"Monto que se guardará: S/ {total_recaudado:,.2f}"
+                )
+            else:
+                st.warning(
+                    "El monto real fue diferente. Escriba cuánto dinero "
+                    "se recaudó en total durante estas vueltas."
+                )
+                total_recaudado = st.number_input(
+                    "Monto realmente recaudado (S/)",
+                    min_value=0.0,
+                    value=float(total_esperado),
+                    step=1.0,
+                    key=f"operacion_monto_real_{ruta_id}_{int(vueltas)}"
+                )
+                diferencia = total_recaudado - total_esperado
+                st.metric(
+                    "Diferencia frente al cálculo",
+                    f"S/ {diferencia:,.2f}"
+                )
+
+            st.subheader("3. Responsable del registro")
+            registrado_por = st.text_input(
+                "Nombre de quien registra esta operación",
+                placeholder="Ejemplo: Administrador o encargado"
+            )
+
+            st.divider()
+            if st.button(
+                "💾 Registrar operación diaria",
+                type="primary",
+                use_container_width=True
+            ):
+                if not registrado_por.strip():
+                    st.warning("Escriba el nombre de quien registra la operación.")
+                elif total_recaudado < 0:
+                    st.warning("El monto recaudado no puede ser negativo.")
+                else:
                     operacion = OperacionDiaria(
-                        vehiculos_dict[placa],
-                        choferes_dict[chofer],
-                        rutas_dict[ruta],
-                        fecha_operacion,
-                        int(vueltas),
-                        tarifa_actual,
-                        total
+                        placa=vehiculos_dict[placa_label],
+                        dni_chofer=choferes_dict[chofer_label],
+                        id_ruta=ruta_id,
+                        fecha=fecha_operacion,
+                        vueltas=int(vueltas),
+                        tarifa=tarifa_por_vuelta,
+                        total_recaudado=float(total_recaudado),
+                        registrado_por=registrado_por.strip()
                     )
-
                     registrar_operacion(operacion)
-                    st.success("Operación registrada correctamente.")
+                    st.success(
+                        "Operación registrada correctamente. "
+                        f"Se guardó una recaudación de S/ {total_recaudado:,.2f}."
+                    )
 
     except Exception as error:
         mostrar_error(error)
-
-
-# ==========================================
+ # ==========================================
 # CONSULTAR REGISTROS
 # ==========================================
 
@@ -789,44 +886,226 @@ elif opcion == "Eliminar registros":
 elif opcion == "Historial de operaciones":
 
     st.title("📚 Historial de operaciones")
+    st.caption("Consulte las operaciones registradas en la base de datos.")
 
     try:
         operaciones = listar_operaciones()
-        mostrar_tabla(operaciones)
+        if operaciones:
+            df_historial = pd.DataFrame(operaciones)
+            columnas = [
+                c for c in [
+                    "id_operacion", "fecha", "placa", "dni_chofer",
+                    "id_ruta", "vueltas", "tarifa", "total_recaudado",
+                    "registrado_por"
+                ] if c in df_historial.columns
+            ]
+            st.dataframe(
+                df_historial[columnas],
+                use_container_width=True,
+                hide_index=True
+            )
+        else:
+            st.info("Todavía no hay operaciones registradas.")
 
     except Exception as error:
         mostrar_error(error)
-
-
-# ==========================================
+        
+ # ==========================================
 # REPORTE DE RECAUDACION
 # ==========================================
 
 elif opcion == "Reporte de recaudación":
 
-    st.title("💰 Reporte de recaudación")
+    PORCENTAJE_CHOFER = 0.15
 
-    fecha_reporte = st.date_input(
-        "Seleccione la fecha del reporte",
-        value=date.today()
+    st.title("📊 Reportes de recaudación")
+    st.caption(
+        "Resumen diario de ingresos, trabajo por chofer y rendimiento de rutas."
     )
 
-    if st.button("Consultar recaudación"):
-        try:
-            total = calcular_recaudacion(fecha_reporte)
+    fecha_reporte = st.date_input(
+        "Seleccione el día que desea consultar",
+        value=date.today(),
+        key="fecha_reporte"
+    )
 
-            st.metric(
-                "Recaudación total del día",
-                f"S/ {total:.2f}"
+    try:
+        todas_operaciones = listar_operaciones()
+        choferes = listar_choferes()
+        rutas = listar_rutas()
+
+        operaciones_dia = [
+            op for op in todas_operaciones
+            if str(op.get("fecha", ""))[:10] == str(fecha_reporte)
+        ]
+
+        if not operaciones_dia:
+            st.info("No hay operaciones registradas para esta fecha.")
+        else:
+            total_recaudado = sum(
+                float(op.get("total_recaudado") or 0)
+                for op in operaciones_dia
+            )
+            total_vueltas = sum(
+                int(op.get("vueltas") or 0)
+                for op in operaciones_dia
+            )
+            comision_total = total_recaudado * PORCENTAJE_CHOFER
+            cantidad_choferes = len({
+                op.get("dni_chofer") for op in operaciones_dia
+            })
+            promedio_por_vuelta = (
+                total_recaudado / total_vueltas if total_vueltas else 0
             )
 
-            operaciones = [
-                op for op in listar_operaciones()
-                if str(op["fecha"]) == str(fecha_reporte)
-            ]
+            st.subheader("Resumen del día")
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Recaudación total", f"S/ {total_recaudado:,.2f}")
+            c2.metric("Vueltas realizadas", f"{total_vueltas:,}")
+            c3.metric("Choferes con actividad", cantidad_choferes)
 
-            st.subheader("Operaciones del día")
-            mostrar_tabla(operaciones)
+            c4, c5, c6 = st.columns(3)
+            c4.metric(
+                "Comisión total de choferes (15%)",
+                f"S/ {comision_total:,.2f}"
+            )
+            c5.metric(
+                "Promedio recaudado por vuelta",
+                f"S/ {promedio_por_vuelta:,.2f}"
+            )
+            c6.metric("Operaciones registradas", len(operaciones_dia))
 
-        except Exception as error:
-            mostrar_error(error)
+            st.caption(
+                "La comisión se calcula aplicando el 15% al dinero realmente "
+                "recaudado en cada operación, no al monto esperado."
+            )
+
+            # Reporte agrupado por chofer.
+            nombres_choferes = {
+                c["dni"]: f'{c.get("nombres", "")} {c.get("apellidos", "")}'.strip()
+                for c in choferes
+            }
+            resumen_choferes = {}
+
+            for op in operaciones_dia:
+                dni = op.get("dni_chofer", "Sin DNI")
+
+                if dni not in resumen_choferes:
+                    resumen_choferes[dni] = {
+                        "Chofer": nombres_choferes.get(
+                            dni, "Chofer no encontrado"
+                        ),
+                        "DNI": dni,
+                        "Vueltas": 0,
+                        "Recaudación (S/)": 0.0,
+                    }
+
+                resumen_choferes[dni]["Vueltas"] += int(
+                    op.get("vueltas") or 0
+                )
+                resumen_choferes[dni]["Recaudación (S/)"] += float(
+                    op.get("total_recaudado") or 0
+                )
+
+            filas_choferes = []
+
+            for fila in resumen_choferes.values():
+                recaudacion = fila["Recaudación (S/)"]
+
+                filas_choferes.append({
+                    **fila,
+                    "Comisión 15% (S/)": round(
+                        recaudacion * PORCENTAJE_CHOFER, 2
+                    )
+                })
+
+            st.subheader("Recaudación y comisión por chofer")
+            st.dataframe(
+                pd.DataFrame(filas_choferes).sort_values(
+                    by="Recaudación (S/)", ascending=False
+                ),
+                use_container_width=True,
+                hide_index=True
+            )
+
+            # Rendimiento por ruta.
+            nombres_rutas = {
+                r["id_ruta"]: (
+                    f'{r.get("nombre", "")} '
+                    f'({r.get("punto_partida", "")} → {r.get("destino", "")})'
+                )
+                for r in rutas
+            }
+            resumen_rutas = {}
+
+            for op in operaciones_dia:
+                rid = op.get("id_ruta")
+
+                if rid not in resumen_rutas:
+                    resumen_rutas[rid] = {
+                        "Ruta": nombres_rutas.get(rid, f"Ruta {rid}"),
+                        "Vueltas": 0,
+                        "Recaudación (S/)": 0.0
+                    }
+
+                resumen_rutas[rid]["Vueltas"] += int(
+                    op.get("vueltas") or 0
+                )
+                resumen_rutas[rid]["Recaudación (S/)"] += float(
+                    op.get("total_recaudado") or 0
+                )
+
+            st.subheader("Rendimiento por ruta")
+            df_rutas = pd.DataFrame(list(resumen_rutas.values()))
+
+            st.dataframe(
+                df_rutas.sort_values(
+                    by="Recaudación (S/)", ascending=False
+                ),
+                use_container_width=True,
+                hide_index=True
+            )
+
+            mejor_ruta = df_rutas.sort_values(
+                by="Recaudación (S/)", ascending=False
+            ).iloc[0]
+
+            st.success(
+                f"Ruta con mayor recaudación del día: **{mejor_ruta['Ruta']}** "
+                f"con **S/ {mejor_ruta['Recaudación (S/)']:,.2f}**."
+            )
+
+            # Detalle de las operaciones del día.
+            st.subheader("Detalle de operaciones del día")
+            filas_detalle = []
+
+            for op in operaciones_dia:
+                dni = op.get("dni_chofer")
+
+                filas_detalle.append({
+                    "ID": op.get("id_operacion"),
+                    "Fecha": op.get("fecha"),
+                    "Vehículo": op.get("placa"),
+                    "Chofer": nombres_choferes.get(dni, dni),
+                    "Ruta": nombres_rutas.get(
+                        op.get("id_ruta"), f'Ruta {op.get("id_ruta")}'
+                    ),
+                    "Vueltas": op.get("vueltas"),
+                    "Tarifa/vuelta (S/)": op.get("tarifa"),
+                    "Recaudado (S/)": op.get("total_recaudado"),
+                    "Comisión 15% (S/)": round(
+                        float(op.get("total_recaudado") or 0)
+                        * PORCENTAJE_CHOFER, 2
+                    ),
+                    "Registrado por": op.get("registrado_por") or "No disponible"
+                })
+
+            st.dataframe(
+                pd.DataFrame(filas_detalle),
+                use_container_width=True,
+                hide_index=True
+            )
+
+    except Exception as error:
+        mostrar_error(error)
+                  
