@@ -1,3 +1,4 @@
+
 from supabase import create_client, Client
 
 from modelos import (
@@ -8,13 +9,20 @@ from modelos import (
     OperacionDiaria
 )
 
+# =====================================
+# CONEXION CON SUPABASE
+# =====================================
+
 SUPABASE_URL = "https://toehvavmpiakbljrewyf.supabase.co"
+
+# Coloca aquí tu clave publishable actual.
 SUPABASE_KEY = "sb_publishable_9lUx5JuuMXknK6xP4d1B6A_HcIi3Ex8"
 
 supabase: Client = create_client(
     SUPABASE_URL.strip(),
     SUPABASE_KEY.strip()
 )
+
 # =====================================
 # FUNCIONES GENERALES
 # =====================================
@@ -232,11 +240,9 @@ def eliminar_chofer(dni):
 # =====================================
 
 def registrar_ruta(ruta: Ruta):
-    datos = ruta.to_dict()
-
     respuesta = (
         supabase.table("rutas")
-        .insert(datos)
+        .insert(ruta.to_dict())
         .execute()
     )
 
