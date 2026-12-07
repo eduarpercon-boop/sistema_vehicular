@@ -70,8 +70,18 @@ class Ruta:
 
 
 class OperacionDiaria:
-    def __init__(self, placa, dni_chofer, id_ruta, fecha,
-                 vueltas, tarifa, total_recaudado, id_operacion=None):
+    def __init__(
+        self,
+        placa,
+        dni_chofer,
+        id_ruta,
+        fecha,
+        vueltas,
+        tarifa,
+        total_recaudado,
+        id_operacion=None,
+        registrado_por=""
+    ):
         self.id_operacion = id_operacion
         self.placa = placa
         self.dni_chofer = dni_chofer
@@ -80,6 +90,7 @@ class OperacionDiaria:
         self.vueltas = vueltas
         self.tarifa = tarifa
         self.total_recaudado = total_recaudado
+        self.registrado_por = registrado_por
 
     def to_dict(self):
         return {
@@ -89,5 +100,6 @@ class OperacionDiaria:
             "fecha": str(self.fecha),
             "vueltas": self.vueltas,
             "tarifa": self.tarifa,
-            "total_recaudado": self.total_recaudado
+            "total_recaudado": self.total_recaudado,
+            "registrado_por": self.registrado_por
         }
